@@ -2,20 +2,16 @@ from datetime import datetime, timedelta, UTC
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from pwdlib import PasswordHash
-from dotenv import load_dotenv
-import os
+from app.config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 import jwt
 
 from app.repositories.user_repository import get_user_by_email
 from app.schemas.auth import LoginRequest
 
-load_dotenv()
+
 
 password_hash = PasswordHash.recommended()
 
-SECRET_KEY = os.getenv("SECRET_KEY")
-ALGORITHM = os.getenv("ALGORITHM","HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode = data.copy()
