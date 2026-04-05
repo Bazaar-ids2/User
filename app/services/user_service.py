@@ -14,7 +14,7 @@ def create_user(db, user_data):
 
     hashed_password = password_hash.hash(user_data.password)
 
-    user = User(name=user_data.name, email= user_data.email,password = hashed_password)
+    user = User(name=user_data.name, email= user_data.email,hashed_password = hashed_password)
     
 
     return save_user(db, user)
