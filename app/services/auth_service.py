@@ -19,7 +19,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
-def login_user(db: Session, login_data: LoginRequest):
+def login_user(login_data: LoginRequest, db: Session ):
     user = get_user_by_email(db, login_data.email)
 
     if not user:
