@@ -1,9 +1,9 @@
 from fastapi.testclient import TestClient
 from app.main import app
 
-client = TestClient(app)
 
-def test_create_user():
+
+def test_create_user(client):
     payload = {
         "name": "Rodrigo",
         "email": "rodrigo@test.com",
