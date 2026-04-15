@@ -1,7 +1,10 @@
 from fastapi import FastAPI
 from app.routers.user_router import user_router
 from app.routers.auth_router import auth_router
+from app.database import engine, Base
+from app.models.user import User
 
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Users API")
 app.include_router(user_router)
