@@ -72,5 +72,5 @@ jobs:
       - name: Build imagen Docker
         run: docker build -t bazaar-user:${{ github.sha }} .
 
-      - name: Deploy placeholder
-        run: echo "Deploy a Render via webhook pendiente"
+      - name: Deploy a Render
+        run: echo "Render auto-deploya despues de que el CI pase"
