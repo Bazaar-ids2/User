@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from app.database import Base, get_db
 from app.main import app
 from app.models.user import User
+from app.config import GATEWAY_INTERNAL_TOKEN
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
@@ -40,5 +41,5 @@ def setup_database():
 
 @pytest.fixture()
 def client():
-    with TestClient(app) as client:
+    with TestClient(app, headers={"X-Internal-Token": GATEWAY_INTERNAL_TOKEN}) as client:
         yield client
