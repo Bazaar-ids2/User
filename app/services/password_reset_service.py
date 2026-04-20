@@ -6,12 +6,12 @@ from email.mime.text import MIMEText
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from pwdlib import PasswordHash
-from config import RESET_TOKEN_EXPIRATION_MINUTES
-from config import RESET_PASSWORD_URL
-from config import SMTP_SERVICE_PASSWORD
-from config import SMTP_SERVICE_USER
-from config import RESET_MAX_ATTEMPTS
-from config import RESET_WINDOW_MINUTES
+from app.config import RESET_TOKEN_EXPIRATION_MINUTES
+from app.config import RESET_PASSWORD_URL
+from app.config import SMTP_SERVICE_PASSWORD
+from app.config import SMTP_SERVICE_USER
+from app.config import RESET_MAX_ATTEMPTS
+from app.config import RESET_WINDOW_MINUTES
 from app.repositories.user_repository import get_user_by_email, get_user_by_id
 from app.repositories.password_reset_repository import (
     create_password_reset_token,
