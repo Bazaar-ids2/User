@@ -24,16 +24,10 @@ def get_reset_token(client, email=USER_EMAIL) -> str:
 
 
 
-def test_send_reset_email_calls_smtp():
-    with patch("app.services.password_reset_service.smtplib.SMTP_SSL") as mock_ssl:
-        mock_server = MagicMock()
-        mock_ssl.return_value.__enter__ = MagicMock(return_value=mock_server)
-        mock_ssl.return_value.__exit__ = MagicMock(return_value=False)
-
+def test_send_reset_email_calls_sendgrid():
+    with patch("app.services.password_reset_service.SendGridAPIClient") as mock_client:
         send_reset_email("dest@test.com", "http://example.com/reset?token=abc")
-
-        mock_server.login.assert_called_once()
-        mock_server.send_message.assert_called_once()
+        mock_client.return_value.send.assert_called_once()
 
 
 
