@@ -1,15 +1,15 @@
 from datetime import datetime, timedelta, UTC
 import hashlib
 import secrets
-import smtplib
-from email.mime.text import MIMEText
+from sendgrid import SendGridAPIClient
+from sendgrid.helpers.mail import Mail
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from pwdlib import PasswordHash
 from app.config import RESET_TOKEN_EXPIRATION_MINUTES
 from app.config import RESET_PASSWORD_URL
-from app.config import SMTP_SERVICE_PASSWORD
-from app.config import SMTP_SERVICE_USER
+from app.config import SENDGRID_API_KEY
+from app.config import SENDGRID_FROM_EMAIL
 from app.config import RESET_MAX_ATTEMPTS
 from app.config import RESET_WINDOW_MINUTES
 from app.repositories.user_repository import get_user_by_email, get_user_by_id
@@ -42,14 +42,13 @@ def build_reset_link(token: str) -> str:
 
 
 def send_reset_email(email: str, reset_link: str) -> None:
-    msg = MIMEText(f"Usá este enlace para resetear tu contraseña: {reset_link}")
-    msg["Subject"] = "Recupero de contraseña"
-    msg["From"] = SMTP_SERVICE_USER
-    msg["To"] = email
-
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(SMTP_SERVICE_USER, SMTP_SERVICE_PASSWORD)
-        server.send_message(msg)
+    message = Mail(
+        from_email=SENDGRID_FROM_EMAIL,
+        to_emails=email,
+        subject="Recupero de contraseña",
+        html_content=f"<p>Usá este enlace para resetear tu contraseña:</p><a href='{reset_link}'>{reset_link}</a>",
+    )
+    SendGridAPIClient(SENDGRID_API_KEY).send(message)
 
 
 
