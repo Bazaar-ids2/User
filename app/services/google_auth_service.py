@@ -36,7 +36,6 @@ def get_google_auth_url() -> str:
 
 
 def _fetch_google_user_info(code: str) -> dict:
-    # CA3: si Google no responde, httpx lanza un error de conexión que capturamos
     try:
         with httpx.Client(timeout=10) as client:
             token_resp = client.post(_GOOGLE_TOKEN_URL, data={
@@ -88,7 +87,6 @@ def login_or_register_google_user(db: Session, code: str) -> dict:
     email = user_info["email"]
     name = user_info.get("name", "")
 
-    # CA2: usuario existente con el mismo email → vincular identidad federada
     user = get_user_by_google_id(db, google_id)
 
     if not user:
@@ -98,7 +96,7 @@ def login_or_register_google_user(db: Session, code: str) -> dict:
             db.commit()
             db.refresh(user)
         else:
-            # CA1: usuario nuevo → crear cuenta
+            
             user = User(name=name, email=email, google_id=google_id, hashed_password=None)
             save_user(db, user)
 
