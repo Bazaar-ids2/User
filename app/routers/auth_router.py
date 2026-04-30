@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.schemas.user import UserCreate, UserResponse
-from app.schemas.auth import TokenResponse,LoginRequest
+from app.schemas.auth import TokenResponse, LoginRequest, GoogleAuthURL
 from app.services.auth_service import login_user
 from app.schemas.password_reset import ResetPasswordRequest, ForgotPasswordRequest, ForgotPasswordResponse, ResetPasswordResponse
 from app.services.password_reset_service import request_password_reset, confirm_password_reset
+from app.services.google_auth_service import get_google_auth_url, login_or_register_google_user
 
 
 auth_router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -13,6 +13,14 @@ auth_router = APIRouter(prefix="/auth", tags=["Auth"])
 @auth_router.post("/login", response_model=TokenResponse)
 def login_user_endpoint(login_data: LoginRequest, db: Session = Depends(get_db)):
     return login_user(login_data, db)
+
+@auth_router.get("/google", response_model=GoogleAuthURL)
+def google_login():
+    return {"url": get_google_auth_url()}
+
+@auth_router.get("/google/callback", response_model=TokenResponse)
+def google_callback(code: str, db: Session = Depends(get_db)):
+    return login_or_register_google_user(db, code)
 
 
 @auth_router.post("/forgot-password", response_model=ForgotPasswordResponse)
