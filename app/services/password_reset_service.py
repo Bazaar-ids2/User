@@ -128,7 +128,7 @@ def confirm_password_reset(
             detail="El enlace no es válido."
         )
 
-    user.password = password_hash.hash(new_password)
+    user.hashed_password = password_hash.hash(new_password)
     token_record.used_at = datetime.now(UTC)
 
     other_tokens = get_other_unused_tokens_by_user_id(
