@@ -44,14 +44,12 @@ def test_google_callback_new_user(client):
     mock_client = _mock_httpx_client()
 
     with patch("httpx.Client", return_value=mock_client):
-        response = client.get("/auth/google/callback?code=valid-code")
+        response = client.get("/auth/google/callback?code=valid-code", follow_redirects=False)
 
-    assert response.status_code == 200
-    body = response.json()
-    assert "access_token" in body
-    assert body["token_type"] == "bearer"
-    assert isinstance(body["access_token"], str)
-    assert len(body["access_token"]) > 0
+    assert response.status_code == 307
+    location = response.headers["location"]
+    assert location.startswith("bazaar://auth?token=")
+    assert len(location) > len("bazaar://auth?token=")
 
 
 def test_google_callback_existing_user_without_google_id(client):
@@ -64,25 +62,21 @@ def test_google_callback_existing_user_without_google_id(client):
     mock_client = _mock_httpx_client()
 
     with patch("httpx.Client", return_value=mock_client):
-        response = client.get("/auth/google/callback?code=valid-code")
+        response = client.get("/auth/google/callback?code=valid-code", follow_redirects=False)
 
-    assert response.status_code == 200
-    body = response.json()
-    assert "access_token" in body
-    assert body["token_type"] == "bearer"
+    assert response.status_code == 307
+    assert response.headers["location"].startswith("bazaar://auth?token=")
 
 
 def test_google_callback_existing_user_with_google_id(client):
     mock_client = _mock_httpx_client()
 
     with patch("httpx.Client", return_value=mock_client):
-        client.get("/auth/google/callback?code=valid-code")
-        response = client.get("/auth/google/callback?code=valid-code")
+        client.get("/auth/google/callback?code=valid-code", follow_redirects=False)
+        response = client.get("/auth/google/callback?code=valid-code", follow_redirects=False)
 
-    assert response.status_code == 200
-    body = response.json()
-    assert "access_token" in body
-    assert body["token_type"] == "bearer"
+    assert response.status_code == 307
+    assert response.headers["location"].startswith("bazaar://auth?token=")
 
 
 def test_google_callback_token_exchange_fails(client):
