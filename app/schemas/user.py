@@ -26,6 +26,7 @@ class UserResponse(BaseModel):
     name: str
     email: EmailStr
     is_admin: bool
+    is_blocked: bool
 
     class Config:
         from_attributes = True

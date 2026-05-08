@@ -18,3 +18,5 @@ RESET_WINDOW_MINUTES = int(os.getenv("RESET_WINDOW_MINUTES", "15"))
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
 GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8000/auth/google/callback")
+
+PRODUCTS_API_URL = os.getenv("PRODUCTS_API_URL", "https://products-d72j.onrender.com")
