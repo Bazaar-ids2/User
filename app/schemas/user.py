@@ -30,3 +30,25 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class PublicUserResponse(BaseModel):
+    id: int
+    name: str
+    description: str | None
+    profile_picture_url: str | None
+
+    class Config:
+        from_attributes = True
+
+class OwnProfileResponse(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    description: str | None
+    profile_picture_url: str | None
+    is_admin: bool
+    is_blocked: bool
+
+    class Config:
+        from_attributes = True
