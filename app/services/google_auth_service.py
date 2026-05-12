@@ -101,7 +101,7 @@ def login_or_register_google_user(db: Session, code: str) -> dict:
             save_user(db, user)
 
     access_token = create_access_token(
-        data={"sub": str(user.id), "email": user.email},
+        data={"sub": str(user.id), "email": user.email, "is_admin": user.is_admin},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     )
 
