@@ -60,7 +60,13 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -d usersdb -c "CREATE DATABASE usersdb_test;"
 
       - name: Correr tests
-        run: pytest
+        run: pytest --cov=app --cov-report=xml
+
+      - name: Subir cobertura a Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.xml
 
       - name: Verificar que la app arranca
         run: |
