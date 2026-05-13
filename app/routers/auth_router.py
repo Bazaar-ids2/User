@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from fastapi.responses import RedirectResponse
+from app.config import RESET_PASSWORD_URL
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas.auth import TokenResponse, LoginRequest, GoogleAuthURL
@@ -24,6 +25,11 @@ def google_callback(code: str, db: Session = Depends(get_db)):
     token_data = login_or_register_google_user(db, code)
     access_token = token_data["access_token"]
     return RedirectResponse(url=f"bazaar://auth?token={access_token}")
+
+
+@auth_router.get("/reset-password/redirect")
+def reset_password_redirect(token: str):
+    return RedirectResponse(url=f"{RESET_PASSWORD_URL}?token={token}")
 
 
 @auth_router.post("/forgot-password", response_model=ForgotPasswordResponse)
