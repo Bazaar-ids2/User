@@ -20,6 +20,10 @@ class UserCreate(BaseModel):
         if not re.search(r'[@$!%*?&._\-#]', value):
             raise ValueError("password must contain at least one special character")
         return value
+    
+class UserUpdate(BaseModel):
+    name: str | None = Field(None, min_length=4, max_length=100)
+    description: str | None = Field(None, max_length=500)
 
 class UserResponse(BaseModel):
     id: int
