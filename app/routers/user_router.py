@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.repositories.user_repository import get_user_by_id
@@ -6,6 +6,7 @@ from app.models.user import User
 from app.dependencies import get_current_user
 from app.schemas.user import UserCreate, UserResponse, OwnProfileResponse, PublicUserResponse
 from app.services.user_service import create_user
+from app.services.image_service import upload_profile_picture
 
 
 user_router = APIRouter(prefix="/users", tags=["Users"])
@@ -33,3 +34,13 @@ def get_public_profile(user_id: int, db: Session = Depends(get_db)):
     if user.is_blocked:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Este perfil no está disponible.")
     return user
+
+
+@user_router.patch("/me/profile-picture", response_model=OwnProfileResponse)
+async def update_profile_picture(file: UploadFile = File(...), current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    contents = await file.read()
+    url = upload_profile_picture(contents, file.content_type, current_user.id)
+    current_user.profile_picture_url = url
+    db.commit()
+    db.refresh(current_user)
+    return current_user
