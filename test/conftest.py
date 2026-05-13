@@ -6,6 +6,9 @@ from fastapi.testclient import TestClient
 from app.database import Base, get_db
 from app.main import app
 from app.models.user import User
+from pwdlib import PasswordHash
+
+password_hash = PasswordHash.recommended()
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
@@ -42,3 +45,37 @@ def setup_database():
 def client():
     with TestClient(app) as client:
         yield client
+
+@pytest.fixture()
+def db():
+    session = TestingSessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
+
+@pytest.fixture()
+def regular_user(db):
+    user = User(
+        name="Regular User",
+        email="user@test.com",
+        hashed_password=password_hash.hash("UserPass1!"),
+        is_admin=False,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+@pytest.fixture()
+def admin_user(db):
+    user = User(
+        name="Admin User",
+        email="admin@test.com",
+        hashed_password=password_hash.hash("AdminPass1!"),
+        is_admin=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user

@@ -1,47 +1,5 @@
 import pytest
-from pwdlib import PasswordHash
 from app.models.user import User
-from conftest import TestingSessionLocal
-
-password_hash = PasswordHash.recommended()
-
-
-@pytest.fixture()
-def db():
-    session = TestingSessionLocal()
-    try:
-        yield session
-    finally:
-        session.close()
-
-
-@pytest.fixture()
-def admin_user(db):
-    user = User(
-        name="Admin User",
-        email="admin@test.com",
-        hashed_password=password_hash.hash("AdminPass1!"),
-        is_admin=True,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
-
-
-@pytest.fixture()
-def regular_user(db):
-    user = User(
-        name="Regular User",
-        email="user@test.com",
-        hashed_password=password_hash.hash("UserPass1!"),
-        is_admin=False,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
-
 
 # --- GET /admin/users ---
 
