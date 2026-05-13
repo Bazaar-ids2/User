@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from pwdlib import PasswordHash
 from app.config import RESET_TOKEN_EXPIRATION_MINUTES
-from app.config import RESET_PASSWORD_URL
+from app.config import RESET_PASSWORD_URL, API_BASE_URL
 from app.config import SENDGRID_API_KEY
 from app.config import SENDGRID_FROM_EMAIL
 from app.config import RESET_MAX_ATTEMPTS
@@ -38,7 +38,7 @@ def get_reset_token_expiration() -> datetime:
 
 
 def build_reset_link(token: str) -> str:
-    return f"{RESET_PASSWORD_URL}?token={token}"
+    return f"{API_BASE_URL}/auth/reset-password/redirect?token={token}"
 
 
 def send_reset_email(email: str, reset_link: str) -> None:
