@@ -1,3 +1,5 @@
+from unittest.mock import patch
+import io
 
 def test_get_own_profile_success(client, regular_user):
     response = client.get("/users/me", headers={"X-User-Id": str(regular_user.id)})
@@ -40,3 +42,71 @@ def test_get_public_profile_blocked_user(client, db, admin_user, regular_user):
 def test_get_public_profile_nonexistent_user(client):
     response = client.get("/users/9999/profile")
     assert response.status_code == 404
+
+
+def test_update_profile_name(client, regular_user):
+    response = client.patch(
+        "/users/me",
+        json={"name": "Nuevo Nombre"},
+        headers={"X-User-Id": str(regular_user.id)}
+    )
+    assert response.status_code == 200
+    assert response.json()["name"] == "Nuevo Nombre"
+
+
+def test_update_profile_description(client, regular_user):
+    response = client.patch(
+        "/users/me",
+        json={"description": "Nueva descripción"},
+        headers={"X-User-Id": str(regular_user.id)}
+    )
+    assert response.status_code == 200
+    assert response.json()["description"] == "Nueva descripción"
+
+
+def test_update_profile_without_header(client):
+    response = client.patch("/users/me", json={"name": "Nuevo Nombre"})
+    assert response.status_code == 422
+
+
+def test_update_profile_name_too_short(client, regular_user):
+    response = client.patch(
+        "/users/me",
+        json={"name": "ab"},
+        headers={"X-User-Id": str(regular_user.id)}
+    )
+    assert response.status_code == 422
+
+
+def test_update_profile_picture_success(client, regular_user):
+    with patch("app.services.image_service.cloudinary.uploader.upload") as mock_upload:
+        mock_upload.return_value = {"secure_url": "https://cloudinary.com/test.jpg"}
+
+        fake_image = io.BytesIO(b"fake image content")
+        response = client.patch(
+            "/users/me/profile-picture",
+            files={"file": ("test.jpg", fake_image, "image/jpeg")},
+            headers={"X-User-Id": str(regular_user.id)}
+        )
+        assert response.status_code == 200
+        assert response.json()["profile_picture_url"] == "https://cloudinary.com/test.jpg"
+
+
+def test_update_profile_picture_invalid_type(client, regular_user):
+    with patch("app.services.image_service.cloudinary.uploader.upload") as mock_upload:
+        fake_file = io.BytesIO(b"fake content")
+        response = client.patch(
+            "/users/me/profile-picture",
+            files={"file": ("test.pdf", fake_file, "application/pdf")},
+            headers={"X-User-Id": str(regular_user.id)}
+        )
+        assert response.status_code == 400
+
+
+def test_update_profile_picture_without_header(client):
+    fake_image = io.BytesIO(b"fake image content")
+    response = client.patch(
+        "/users/me/profile-picture",
+        files={"file": ("test.jpg", fake_image, "image/jpeg")}
+    )
+    assert response.status_code == 422
