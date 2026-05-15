@@ -4,11 +4,11 @@ from app.config import PRODUCTS_API_URL
 
 
 def block_user_products(user_id: int):
-    _patch_products(f"{PRODUCTS_API_URL}/blockSeller/{user_id}")
+    _patch_products(f"{PRODUCTS_API_URL}/products/blockSeller/{user_id}")
 
 
 def unblock_user_products(user_id: int):
-    _patch_products(f"{PRODUCTS_API_URL}/unblockSeller/{user_id}")
+    _patch_products(f"{PRODUCTS_API_URL}/products/unblockSeller/{user_id}")
 
 
 def _patch_products(url: str):
