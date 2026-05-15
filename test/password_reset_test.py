@@ -152,6 +152,12 @@ def test_reset_password_user_not_found(client):
     assert response.json()["detail"] == "El enlace no es válido."
 
 
+def test_redirect_returns_response_with_any_token(client):
+    response = client.get("/auth/reset-password/redirect?token=cualquier_string_inventado")
+    assert response.status_code == 200
+    assert len(response.content) > 0
+
+
 def test_reset_password_invalidates_other_unused_tokens(client):
     create_test_user(client)
     token1 = get_reset_token(client)

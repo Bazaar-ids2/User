@@ -1,47 +1,7 @@
 import pytest
-from pwdlib import PasswordHash
+import httpx
+from unittest.mock import patch, MagicMock
 from app.models.user import User
-from conftest import TestingSessionLocal
-
-password_hash = PasswordHash.recommended()
-
-
-@pytest.fixture()
-def db():
-    session = TestingSessionLocal()
-    try:
-        yield session
-    finally:
-        session.close()
-
-
-@pytest.fixture()
-def admin_user(db):
-    user = User(
-        name="Admin User",
-        email="admin@test.com",
-        hashed_password=password_hash.hash("AdminPass1!"),
-        is_admin=True,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
-
-
-@pytest.fixture()
-def regular_user(db):
-    user = User(
-        name="Regular User",
-        email="user@test.com",
-        hashed_password=password_hash.hash("UserPass1!"),
-        is_admin=False,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
-
 
 # --- GET /admin/users ---
 
@@ -150,3 +110,111 @@ def test_demote_already_regular_user_is_idempotent(client, admin_user, regular_u
 def test_demote_without_header(client, admin_user):
     response = client.patch(f"/admin/users/{admin_user.id}/demote")
     assert response.status_code == 422
+
+
+# --- PATCH /admin/users/{id}/block ---
+
+def test_admin_can_block_user(client, admin_user, regular_user):
+    with patch("app.services.products_service.httpx.patch") as mock_patch:
+        mock_patch.return_value = MagicMock(raise_for_status=lambda: None)
+        response = client.patch(
+            f"/admin/users/{regular_user.id}/block",
+            headers={"X-User-Id": str(admin_user.id)},
+        )
+    assert response.status_code == 200
+    assert response.json()["is_blocked"] is True
+
+
+def test_admin_cannot_block_themselves(client, admin_user):
+    response = client.patch(
+        f"/admin/users/{admin_user.id}/block",
+        headers={"X-User-Id": str(admin_user.id)},
+    )
+    assert response.status_code == 400
+
+
+def test_block_nonexistent_user(client, admin_user):
+    with patch("app.services.products_service.httpx.patch"):
+        response = client.patch(
+            "/admin/users/9999/block",
+            headers={"X-User-Id": str(admin_user.id)},
+        )
+    assert response.status_code == 404
+
+
+def test_block_products_service_http_error(client, admin_user, regular_user):
+    with patch("app.services.products_service.httpx.patch") as mock_patch:
+        mock_response = MagicMock()
+        mock_response.status_code = 500
+        mock_patch.return_value.raise_for_status.side_effect = httpx.HTTPStatusError(
+            message="error", request=MagicMock(), response=mock_response
+        )
+        response = client.patch(
+            f"/admin/users/{regular_user.id}/block",
+            headers={"X-User-Id": str(admin_user.id)},
+        )
+    assert response.status_code == 502
+
+
+def test_block_products_service_unavailable(client, admin_user, regular_user):
+    with patch("app.services.products_service.httpx.patch") as mock_patch:
+        mock_patch.side_effect = httpx.RequestError("connection refused")
+        response = client.patch(
+            f"/admin/users/{regular_user.id}/block",
+            headers={"X-User-Id": str(admin_user.id)},
+        )
+    assert response.status_code == 502
+
+
+# --- PATCH /admin/users/{id}/unblock ---
+
+def test_admin_can_unblock_user(client, admin_user, regular_user, db):
+    regular_user.is_blocked = True
+    db.commit()
+
+    with patch("app.services.products_service.httpx.patch") as mock_patch:
+        mock_patch.return_value = MagicMock(raise_for_status=lambda: None)
+        response = client.patch(
+            f"/admin/users/{regular_user.id}/unblock",
+            headers={"X-User-Id": str(admin_user.id)},
+        )
+    assert response.status_code == 200
+    assert response.json()["is_blocked"] is False
+
+
+def test_unblock_nonexistent_user(client, admin_user):
+    response = client.patch(
+        "/admin/users/9999/unblock",
+        headers={"X-User-Id": str(admin_user.id)},
+    )
+    assert response.status_code == 404
+
+
+def test_unblock_products_service_http_error(client, admin_user, regular_user, db):
+    regular_user.is_blocked = True
+    db.commit()
+
+    with patch("app.services.products_service.httpx.patch") as mock_patch:
+        mock_response = MagicMock()
+        mock_response.status_code = 500
+        mock_patch.return_value.raise_for_status.side_effect = httpx.HTTPStatusError(
+            message="error", request=MagicMock(), response=mock_response
+        )
+        response = client.patch(
+            f"/admin/users/{regular_user.id}/unblock",
+            headers={"X-User-Id": str(admin_user.id)},
+        )
+    assert response.status_code == 502
+
+
+def test_unblock_products_service_unavailable(client, admin_user, regular_user, db):
+    regular_user.is_blocked = True
+    db.commit()
+
+    with patch("app.services.products_service.httpx.patch") as mock_patch:
+        mock_patch.side_effect = httpx.RequestError("connection refused")
+        response = client.patch(
+            f"/admin/users/{regular_user.id}/unblock",
+            headers={"X-User-Id": str(admin_user.id)},
+        )
+    assert response.status_code == 502

@@ -35,6 +35,9 @@ jobs:
       RESET_PASSWORD_URL: "http://localhost:3000/reset-password"
       SMTP_SERVICE_USER: "dummy@example.com"
       SMTP_SERVICE_PASSWORD: "dummy"
+      CLOUDINARY_CLOUD_NAME: dummy_cloud
+      CLOUDINARY_API_KEY: 123456789
+      CLOUDINARY_API_SECRET: dummy_secret
       RESET_MAX_ATTEMPTS: "3"
       RESET_WINDOW_MINUTES: "15"
 
