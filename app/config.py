@@ -25,3 +25,5 @@ CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET")
 
 PRODUCTS_API_URL = os.getenv("PRODUCTS_API_URL", "https://products-d72j.onrender.com")
 API_BASE_URL = os.getenv("API_BASE_URL", "https://user-bbey.onrender.com")
+
+MAX_PROFILE_PICTURE_SIZE = int(os.getenv("MAX_PROFILE_PICTURE_SIZE", str(5 * 1024 * 1024)))
