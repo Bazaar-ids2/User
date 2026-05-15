@@ -18,7 +18,7 @@ def _patch_products(url: str):
     except httpx.HTTPStatusError as e:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Products service error: {e.response.text}",
+            detail=f"Products service error: {e.response.status_code}",
         )
     except httpx.RequestError:
         raise HTTPException(
