@@ -4,6 +4,7 @@ from app.routers.auth_router import auth_router
 from app.routers.admin_router import admin_router
 from app.database import engine, Base
 from app.models.user import User
+from app.models.refresh_token import RefreshToken
 
 Base.metadata.create_all(bind=engine)
 
