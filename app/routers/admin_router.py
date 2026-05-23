@@ -1,14 +1,31 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime, timedelta, UTC
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import require_admin
 from app.models.user import User
-from app.repositories.user_repository import get_user_by_id
+from app.repositories.user_repository import get_user_by_id, count_all_users, count_users_since, daily_registrations_since
 from app.schemas.user import UserResponse
 from app.services.products_service import block_user_products, unblock_user_products
 
 admin_router = APIRouter(prefix="/admin", tags=["Admin"], dependencies=[Depends(require_admin)])
+
+
+@admin_router.get("/metrics/users")
+def get_user_metrics(days: int = Query(default=30), db: Session = Depends(get_db)):
+    since = datetime.now(UTC) - timedelta(days=days)
+    total_users = count_all_users(db)
+    new_users = count_users_since(db, since)
+    daily = daily_registrations_since(db, since)
+
+    return {
+        "totalUsers": total_users,
+        "newUsersInPeriod": new_users,
+        "dailyRegistrations": [
+            {"date": str(row.date), "count": row.count} for row in daily
+        ]
+    }
 
 
 @admin_router.get("/users", response_model=list[UserResponse])
