@@ -15,12 +15,23 @@ def login(client, email=USER_EMAIL) -> dict:
     return response.json()
 
 
-def test_refresh_returns_new_access_token(client):
+def test_refresh_returns_new_access_and_refresh_token(client):
     create_test_user(client)
     tokens = login(client)
     response = client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
     assert response.status_code == 200
-    assert "access_token" in response.json()
+    body = response.json()
+    assert "access_token" in body
+    assert "refresh_token" in body
+    assert body["refresh_token"] != tokens["refresh_token"]
+
+
+def test_refresh_old_token_is_revoked_after_use(client):
+    create_test_user(client)
+    tokens = login(client)
+    client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+    response = client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+    assert response.status_code == 401
 
 
 def test_refresh_invalid_token(client):

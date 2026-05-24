@@ -89,9 +89,13 @@ def refresh_access_token(db: Session, raw_token: str) -> dict:
     if not user or user.is_blocked:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token inválido.")
 
+    record.revoked_at = datetime.now(UTC)
+
     access_token = create_access_token(
         data={"sub": str(user.id), "email": user.email},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
+    new_refresh_token = _generate_refresh_token(db, user.id)
+    db.commit()
 
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {"access_token": access_token, "refresh_token": new_refresh_token, "token_type": "bearer"}
