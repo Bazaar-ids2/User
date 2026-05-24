@@ -22,9 +22,12 @@ def test_login_success(client):
     body = response.json()
 
     assert "access_token" in body
+    assert "refresh_token" in body
     assert "token_type" in body
     assert isinstance(body["access_token"], str)
+    assert isinstance(body["refresh_token"], str)
     assert len(body["access_token"]) > 0
+    assert len(body["refresh_token"]) > 0
     assert body["token_type"] == "bearer"
 
 
