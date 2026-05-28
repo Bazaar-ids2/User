@@ -4,7 +4,7 @@ from app.config import RESET_PASSWORD_URL
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.limiter import limiter
-from app.schemas.auth import TokenResponse, LoginRequest, GoogleAuthURL, RefreshRequest, PinSetupRequest, PinLoginRequest
+from app.schemas.auth import TokenResponse, LoginRequest, GoogleAuthURL, RefreshRequest, PinSetupRequest, PinSetupResponse, PinLoginRequest
 from app.services.auth_service import login_user, refresh_access_token
 from app.services.pin_service import setup_pin, login_with_pin
 from app.dependencies import get_current_user
@@ -61,19 +61,19 @@ def forgot_password_endpoint(
     return request_password_reset(db, payload.email)
 
 
-@auth_router.post("/pin/setup")
+@auth_router.post("/pin/setup", response_model=PinSetupResponse)
 def pin_setup_endpoint(
     payload: PinSetupRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return setup_pin(db, current_user.id, payload.device_id, payload.pin)
+    return setup_pin(db, current_user.id, payload.pin)
 
 
 @auth_router.post("/pin/login", response_model=TokenResponse)
 @limiter.limit("5/minute")
 def pin_login_endpoint(request: Request, payload: PinLoginRequest, db: Session = Depends(get_db)):
-    return login_with_pin(db, payload.device_id, payload.pin)
+    return login_with_pin(db, payload.device_token, payload.pin)
 
 
 @auth_router.post("/reset-password", response_model=ResetPasswordResponse)

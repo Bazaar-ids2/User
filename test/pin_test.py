@@ -7,7 +7,6 @@ from conftest import TestingSessionLocal
 
 VALID_PASSWORD = "PasswordDeTest1!"
 USER_EMAIL = "pin@test.com"
-DEVICE_ID = "device-uuid-1234"
 VALID_PIN = "123456"
 
 
@@ -22,12 +21,12 @@ def pin_user(client):
 
 @pytest.fixture()
 def pin_configured(client, pin_user):
-    client.post(
+    response = client.post(
         "/auth/pin/setup",
-        json={"device_id": DEVICE_ID, "pin": VALID_PIN},
+        json={"pin": VALID_PIN},
         headers={"X-User-Id": str(pin_user)},
     )
-    return pin_user
+    return response.json()["device_token"]
 
 
 # --- CA 1: Configuración del PIN ---
@@ -35,17 +34,19 @@ def pin_configured(client, pin_user):
 def test_setup_pin_success(client, pin_user):
     response = client.post(
         "/auth/pin/setup",
-        json={"device_id": DEVICE_ID, "pin": VALID_PIN},
+        json={"pin": VALID_PIN},
         headers={"X-User-Id": str(pin_user)},
     )
     assert response.status_code == 200
-    assert "PIN configurado" in response.json()["message"]
+    body = response.json()
+    assert "device_token" in body
+    assert "PIN configurado" in body["message"]
 
 
 def test_setup_pin_too_short(client, pin_user):
     response = client.post(
         "/auth/pin/setup",
-        json={"device_id": DEVICE_ID, "pin": "123"},
+        json={"pin": "123"},
         headers={"X-User-Id": str(pin_user)},
     )
     assert response.status_code == 422
@@ -54,29 +55,27 @@ def test_setup_pin_too_short(client, pin_user):
 def test_setup_pin_non_numeric(client, pin_user):
     response = client.post(
         "/auth/pin/setup",
-        json={"device_id": DEVICE_ID, "pin": "abc123"},
+        json={"pin": "abc123"},
         headers={"X-User-Id": str(pin_user)},
     )
     assert response.status_code == 422
 
 
 def test_setup_pin_requires_auth(client):
-    response = client.post("/auth/pin/setup", json={"device_id": DEVICE_ID, "pin": VALID_PIN})
+    response = client.post("/auth/pin/setup", json={"pin": VALID_PIN})
     assert response.status_code == 422
 
 
-def test_setup_pin_overwrites_existing(client, pin_user):
-    client.post("/auth/pin/setup", json={"device_id": DEVICE_ID, "pin": "111111"}, headers={"X-User-Id": str(pin_user)})
-    client.post("/auth/pin/setup", json={"device_id": DEVICE_ID, "pin": "999999"}, headers={"X-User-Id": str(pin_user)})
-
-    response = client.post("/auth/pin/login", json={"device_id": DEVICE_ID, "pin": "999999"})
-    assert response.status_code == 200
+def test_setup_returns_different_tokens_each_time(client, pin_user):
+    r1 = client.post("/auth/pin/setup", json={"pin": VALID_PIN}, headers={"X-User-Id": str(pin_user)})
+    r2 = client.post("/auth/pin/setup", json={"pin": VALID_PIN}, headers={"X-User-Id": str(pin_user)})
+    assert r1.json()["device_token"] != r2.json()["device_token"]
 
 
 # --- CA 2: Autenticación con PIN ---
 
 def test_pin_login_success(client, pin_configured):
-    response = client.post("/auth/pin/login", json={"device_id": DEVICE_ID, "pin": VALID_PIN})
+    response = client.post("/auth/pin/login", json={"device_token": pin_configured, "pin": VALID_PIN})
     assert response.status_code == 200
     body = response.json()
     assert "access_token" in body
@@ -84,12 +83,12 @@ def test_pin_login_success(client, pin_configured):
 
 
 def test_pin_login_wrong_pin(client, pin_configured):
-    response = client.post("/auth/pin/login", json={"device_id": DEVICE_ID, "pin": "000000"})
+    response = client.post("/auth/pin/login", json={"device_token": pin_configured, "pin": "000000"})
     assert response.status_code == 401
 
 
-def test_pin_login_unknown_device(client):
-    response = client.post("/auth/pin/login", json={"device_id": "unknown-device", "pin": VALID_PIN})
+def test_pin_login_unknown_token(client):
+    response = client.post("/auth/pin/login", json={"device_token": "token_inventado", "pin": VALID_PIN})
     assert response.status_code == 401
 
 
@@ -97,15 +96,15 @@ def test_pin_login_unknown_device(client):
 
 def test_pin_locked_after_max_attempts(client, pin_configured):
     for _ in range(5):
-        client.post("/auth/pin/login", json={"device_id": DEVICE_ID, "pin": "000000"})
+        client.post("/auth/pin/login", json={"device_token": pin_configured, "pin": "000000"})
 
-    response = client.post("/auth/pin/login", json={"device_id": DEVICE_ID, "pin": VALID_PIN})
+    response = client.post("/auth/pin/login", json={"device_token": pin_configured, "pin": VALID_PIN})
     assert response.status_code == 429
 
 
 def test_pin_unlocks_after_lockout_expires(client, pin_configured):
     for _ in range(5):
-        client.post("/auth/pin/login", json={"device_id": DEVICE_ID, "pin": "000000"})
+        client.post("/auth/pin/login", json={"device_token": pin_configured, "pin": "000000"})
 
     db = TestingSessionLocal()
     try:
@@ -117,21 +116,24 @@ def test_pin_unlocks_after_lockout_expires(client, pin_configured):
 
     limiter._storage.reset()
 
-    response = client.post("/auth/pin/login", json={"device_id": DEVICE_ID, "pin": VALID_PIN})
+    response = client.post("/auth/pin/login", json={"device_token": pin_configured, "pin": VALID_PIN})
     assert response.status_code == 200
 
 
 # --- CA 4: PIN ligado al dispositivo ---
 
-def test_pin_not_valid_on_different_device(client, pin_configured):
-    response = client.post("/auth/pin/login", json={"device_id": "device-B", "pin": VALID_PIN})
+def test_pin_not_valid_with_wrong_token(client, pin_configured):
+    response = client.post("/auth/pin/login", json={"device_token": "otro_token_cualquiera", "pin": VALID_PIN})
     assert response.status_code == 401
 
 
-def test_each_device_has_independent_pin(client, pin_user):
-    client.post("/auth/pin/setup", json={"device_id": "device-A", "pin": "111111"}, headers={"X-User-Id": str(pin_user)})
-    client.post("/auth/pin/setup", json={"device_id": "device-B", "pin": "222222"}, headers={"X-User-Id": str(pin_user)})
+def test_each_setup_generates_independent_token(client, pin_user):
+    r1 = client.post("/auth/pin/setup", json={"pin": "111111"}, headers={"X-User-Id": str(pin_user)})
+    r2 = client.post("/auth/pin/setup", json={"pin": "222222"}, headers={"X-User-Id": str(pin_user)})
 
-    assert client.post("/auth/pin/login", json={"device_id": "device-A", "pin": "111111"}).status_code == 200
-    assert client.post("/auth/pin/login", json={"device_id": "device-B", "pin": "222222"}).status_code == 200
-    assert client.post("/auth/pin/login", json={"device_id": "device-A", "pin": "222222"}).status_code == 401
+    token1 = r1.json()["device_token"]
+    token2 = r2.json()["device_token"]
+
+    assert client.post("/auth/pin/login", json={"device_token": token1, "pin": "111111"}).status_code == 200
+    assert client.post("/auth/pin/login", json={"device_token": token2, "pin": "222222"}).status_code == 200
+    assert client.post("/auth/pin/login", json={"device_token": token1, "pin": "222222"}).status_code == 401

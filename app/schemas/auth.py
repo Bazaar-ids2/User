@@ -21,11 +21,15 @@ class GoogleAuthURL(BaseModel):
 
 
 class PinSetupRequest(BaseModel):
-    device_id: str
     pin: str = Field(..., min_length=6, pattern=r"^\d+$")
 
 
+class PinSetupResponse(BaseModel):
+    device_token: str
+    message: str
+
+
 class PinLoginRequest(BaseModel):
-    device_id: str
+    device_token: str
     pin: str = Field(..., min_length=6, pattern=r"^\d+$")
 

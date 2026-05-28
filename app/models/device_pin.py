@@ -9,7 +9,7 @@ class DevicePin(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    device_id = Column(String, nullable=False, index=True)
+    device_token_hash = Column(String, nullable=False, unique=True, index=True)
     pin_hash = Column(String, nullable=False)
     failed_attempts = Column(Integer, default=0, nullable=False)
     locked_until = Column(DateTime(timezone=True), nullable=True)
