@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from fastapi.testclient import TestClient
 from app.database import Base, get_db
 from app.main import app
+from app.limiter import limiter
 from app.models.user import User
 from pwdlib import PasswordHash
 
@@ -40,6 +41,7 @@ def setup_database():
 
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=engine)
+    limiter._storage.reset()
 
 @pytest.fixture()
 def client():

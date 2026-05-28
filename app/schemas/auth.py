@@ -19,3 +19,13 @@ class RefreshRequest(BaseModel):
 class GoogleAuthURL(BaseModel):
     url: str
 
+
+class PinSetupRequest(BaseModel):
+    device_id: str
+    pin: str = Field(..., min_length=6, pattern=r"^\d+$")
+
+
+class PinLoginRequest(BaseModel):
+    device_id: str
+    pin: str = Field(..., min_length=6, pattern=r"^\d+$")
+

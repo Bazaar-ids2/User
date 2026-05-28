@@ -1,10 +1,14 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from app.config import RESET_PASSWORD_URL
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.schemas.auth import TokenResponse, LoginRequest, GoogleAuthURL, RefreshRequest
+from app.limiter import limiter
+from app.schemas.auth import TokenResponse, LoginRequest, GoogleAuthURL, RefreshRequest, PinSetupRequest, PinLoginRequest
 from app.services.auth_service import login_user, refresh_access_token
+from app.services.pin_service import setup_pin, login_with_pin
+from app.dependencies import get_current_user
+from app.models.user import User
 from app.schemas.password_reset import ResetPasswordRequest, ForgotPasswordRequest, ForgotPasswordResponse, ResetPasswordResponse
 from app.services.password_reset_service import request_password_reset, confirm_password_reset
 from app.services.google_auth_service import get_google_auth_url, login_or_register_google_user
@@ -12,9 +16,12 @@ from app.services.google_auth_service import get_google_auth_url, login_or_regis
 
 auth_router = APIRouter(prefix="/auth", tags=["Auth"])
 
+
 @auth_router.post("/login", response_model=TokenResponse)
-def login_user_endpoint(login_data: LoginRequest, db: Session = Depends(get_db)):
+@limiter.limit("10/minute")
+def login_user_endpoint(request: Request, login_data: LoginRequest, db: Session = Depends(get_db)):
     return login_user(login_data, db)
+
 
 @auth_router.post("/refresh")
 def refresh_token_endpoint(payload: RefreshRequest, db: Session = Depends(get_db)):
@@ -24,6 +31,7 @@ def refresh_token_endpoint(payload: RefreshRequest, db: Session = Depends(get_db
 @auth_router.get("/google", response_model=GoogleAuthURL)
 def google_login():
     return {"url": get_google_auth_url()}
+
 
 @auth_router.get("/google/callback")
 def google_callback(code: str, db: Session = Depends(get_db)):
@@ -44,11 +52,28 @@ def reset_password_redirect(token: str):
 
 
 @auth_router.post("/forgot-password", response_model=ForgotPasswordResponse)
+@limiter.limit("5/minute")
 def forgot_password_endpoint(
+    request: Request,
     payload: ForgotPasswordRequest,
     db: Session = Depends(get_db)
 ):
     return request_password_reset(db, payload.email)
+
+
+@auth_router.post("/pin/setup")
+def pin_setup_endpoint(
+    payload: PinSetupRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return setup_pin(db, current_user.id, payload.device_id, payload.pin)
+
+
+@auth_router.post("/pin/login", response_model=TokenResponse)
+@limiter.limit("5/minute")
+def pin_login_endpoint(request: Request, payload: PinLoginRequest, db: Session = Depends(get_db)):
+    return login_with_pin(db, payload.device_id, payload.pin)
 
 
 @auth_router.post("/reset-password", response_model=ResetPasswordResponse)
