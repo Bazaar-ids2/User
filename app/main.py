@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from prometheus_fastapi_instrumentator import Instrumentator
 from app.limiter import limiter
 from app.routers.user_router import user_router
 from app.routers.auth_router import auth_router
@@ -19,6 +20,8 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(user_router)
 app.include_router(auth_router)
 app.include_router(admin_router)
+
+Instrumentator().instrument(app).expose(app)
 
 @app.get("/")
 def root():
