@@ -33,6 +33,8 @@ MarkupSafe==3.0.3
 mdurl==0.1.2
 packaging==26.0
 pluggy==1.6.0
+prometheus-fastapi-instrumentator==8.0.0
+prometheus_client==0.25.0
 psycopg==3.3.3
 psycopg-binary==3.3.3
 pwdlib==0.3.0
