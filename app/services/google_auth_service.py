@@ -17,7 +17,7 @@ from app.repositories.user_repository import (
     get_user_by_google_id,
     save_user,
 )
-from app.services.auth_service import create_access_token
+from app.services.auth_service import create_access_token, _generate_refresh_token
 
 _GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 _GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -105,4 +105,6 @@ def login_or_register_google_user(db: Session, code: str) -> dict:
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     )
 
-    return {"access_token": access_token, "token_type": "bearer"}
+    refresh_token = _generate_refresh_token(db, user.id)
+    db.commit()
+    return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}
