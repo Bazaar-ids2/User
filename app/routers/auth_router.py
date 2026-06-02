@@ -37,7 +37,8 @@ def google_login():
 def google_callback(code: str, db: Session = Depends(get_db)):
     token_data = login_or_register_google_user(db, code)
     access_token = token_data["access_token"]
-    return RedirectResponse(url=f"bazaar://auth?token={access_token}")
+    refresh_token = token_data["refresh_token"]
+    return RedirectResponse(url=f"bazaar://auth?token={access_token}&refresh_token={refresh_token}")
 
 
 @auth_router.get("/reset-password/redirect")
