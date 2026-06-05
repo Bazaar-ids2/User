@@ -25,6 +25,3 @@ app.include_router(health_router)
 
 Instrumentator().instrument(app).expose(app)
 
-@app.get("/")
-def root():
-    return {"message": "API working"}

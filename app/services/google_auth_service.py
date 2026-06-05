@@ -20,7 +20,7 @@ from app.repositories.user_repository import (
 from app.services.auth_service import create_access_token, _generate_refresh_token
 
 _GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
-_GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+_GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"  # nosec B105
 _GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo"
 
 
@@ -107,4 +107,4 @@ def login_or_register_google_user(db: Session, code: str) -> dict:
 
     refresh_token = _generate_refresh_token(db, user.id)
     db.commit()
-    return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}
+    return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}  # nosec B105

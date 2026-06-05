@@ -83,4 +83,4 @@ def login_with_pin(db: Session, device_token: str, pin: str) -> dict:
     refresh_token = _generate_refresh_token(db, user.id)
     db.commit()
 
-    return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}
+    return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}  # nosec B105

@@ -71,7 +71,7 @@ def login_user(login_data: LoginRequest, db: Session):
     return {
         "access_token": access_token,
         "refresh_token": refresh_token,
-        "token_type": "bearer"
+        "token_type": "bearer"  # nosec B105
     }
 
 
@@ -98,4 +98,4 @@ def refresh_access_token(db: Session, raw_token: str) -> dict:
     new_refresh_token = _generate_refresh_token(db, user.id)
     db.commit()
 
-    return {"access_token": access_token, "refresh_token": new_refresh_token, "token_type": "bearer"}
+    return {"access_token": access_token, "refresh_token": new_refresh_token, "token_type": "bearer"}  # nosec B105
