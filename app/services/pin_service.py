@@ -12,7 +12,7 @@ from app.repositories.user_repository import get_user_by_id
 from app.services.auth_service import create_access_token, _generate_refresh_token
 
 password_hash = PasswordHash.recommended()
-
+#test_comment
 
 def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
