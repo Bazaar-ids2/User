@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from app.config import RESET_PASSWORD_URL
+from app.config import RESET_PASSWORD_URL, RATE_LIMIT_LOGIN, RATE_LIMIT_PIN_LOGIN, RATE_LIMIT_FORGOT_PASSWORD
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.limiter import limiter
@@ -18,7 +18,7 @@ auth_router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 @auth_router.post("/login", response_model=TokenResponse)
-@limiter.limit("10/minute")
+@limiter.limit(RATE_LIMIT_LOGIN)
 def login_user_endpoint(request: Request, login_data: LoginRequest, db: Session = Depends(get_db)):
     return login_user(login_data, db)
 
@@ -53,7 +53,7 @@ def reset_password_redirect(token: str):
 
 
 @auth_router.post("/forgot-password", response_model=ForgotPasswordResponse)
-@limiter.limit("5/minute")
+@limiter.limit(RATE_LIMIT_FORGOT_PASSWORD)
 def forgot_password_endpoint(
     request: Request,
     payload: ForgotPasswordRequest,
@@ -72,7 +72,7 @@ def pin_setup_endpoint(
 
 
 @auth_router.post("/pin/login", response_model=TokenResponse)
-@limiter.limit("5/minute")
+@limiter.limit(RATE_LIMIT_PIN_LOGIN)
 def pin_login_endpoint(request: Request, payload: PinLoginRequest, db: Session = Depends(get_db)):
     return login_with_pin(db, payload.device_token, payload.pin)
 
