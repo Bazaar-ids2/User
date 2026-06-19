@@ -11,6 +11,8 @@ from app.database import engine, Base
 from app.models.user import User
 from app.models.refresh_token import RefreshToken
 from app.models.device_pin import DevicePin
+from app.models.device_biometric import DeviceBiometric
+
 
 Base.metadata.create_all(bind=engine)
 

@@ -33,3 +33,11 @@ class PinLoginRequest(BaseModel):
     device_token: str
     pin: str = Field(..., min_length=6, pattern=r"^\d+$")
 
+class BiometricSetupResponse(BaseModel):
+    device_token: str
+    message: str
+
+
+class BiometricLoginRequest(BaseModel):
+    device_token: str
+

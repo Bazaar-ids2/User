@@ -12,6 +12,8 @@ from app.models.user import User
 from app.schemas.password_reset import ResetPasswordRequest, ForgotPasswordRequest, ForgotPasswordResponse, ResetPasswordResponse
 from app.services.password_reset_service import request_password_reset, confirm_password_reset
 from app.services.google_auth_service import get_google_auth_url, login_or_register_google_user
+from app.services.biometric_service import setup_biometric, login_with_biometric
+from app.schemas.auth import BiometricSetupResponse, BiometricLoginRequest
 
 
 auth_router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -75,6 +77,24 @@ def pin_setup_endpoint(
 @limiter.limit(RATE_LIMIT_PIN_LOGIN)
 def pin_login_endpoint(request: Request, payload: PinLoginRequest, db: Session = Depends(get_db)):
     return login_with_pin(db, payload.device_token, payload.pin)
+
+
+@auth_router.post("/biometric/setup", response_model=BiometricSetupResponse)
+def biometric_setup(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return setup_biometric(db, current_user.id)
+
+
+@auth_router.post("/biometric/login", response_model=TokenResponse)
+@limiter.limit(RATE_LIMIT_PIN_LOGIN)
+def biometric_login(
+    request: Request,
+    body: BiometricLoginRequest,
+    db: Session = Depends(get_db),
+):
+    return login_with_biometric(db, body.device_token)
 
 
 @auth_router.post("/reset-password", response_model=ResetPasswordResponse)
