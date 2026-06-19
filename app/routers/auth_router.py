@@ -79,7 +79,7 @@ def pin_login_endpoint(request: Request, payload: PinLoginRequest, db: Session =
     return login_with_pin(db, payload.device_token, payload.pin)
 
 
-@auth_router.post("/auth/biometric/setup", response_model=BiometricSetupResponse)
+@auth_router.post("/biometric/setup", response_model=BiometricSetupResponse)
 def biometric_setup(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -87,7 +87,7 @@ def biometric_setup(
     return setup_biometric(db, current_user.id)
 
 
-@auth_router.post("/auth/biometric/login", response_model=TokenResponse)
+@auth_router.post("/biometric/login", response_model=TokenResponse)
 @limiter.limit(RATE_LIMIT_PIN_LOGIN)
 def biometric_login(
     request: Request,
