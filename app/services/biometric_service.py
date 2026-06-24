@@ -40,8 +40,11 @@ def login_with_biometric(db: Session, device_token: str) -> dict:
         raise HTTPException(status_code=401, detail="Dispositivo no registrado.")
 
     user = get_user_by_id(db, record.user_id)
-    if not user or user.is_blocked:
+    if not user:
         raise HTTPException(status_code=401, detail="Usuario no disponible.")
+
+    if user.is_blocked:
+        raise HTTPException(status_code=403, detail="Account suspended")
 
     access_token = create_access_token(
         data={"sub": str(user.id), "email": user.email},

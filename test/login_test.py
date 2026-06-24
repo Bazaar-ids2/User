@@ -184,3 +184,31 @@ def test_login_null_password(client):
     response = client.post("/auth/login", json=payload)
 
     assert response.status_code == 422
+
+
+def test_login_blocked_user(client, db):
+    from app.models.user import User
+    create_test_user(client)
+
+    # Block the user
+    user = db.query(User).filter(User.email == "rodrigo@test.com").first()
+    user.is_blocked = True
+    db.commit()
+
+    # Test with correct password
+    payload_correct = {
+        "email": "rodrigo@test.com",
+        "password": "PasswordDeTest1!"
+    }
+    response_correct = client.post("/auth/login", json=payload_correct)
+    assert response_correct.status_code == 403
+    assert response_correct.json()["detail"] == "Account suspended"
+
+    # Test with wrong password (should also be directly rejected with 403)
+    payload_wrong = {
+        "email": "rodrigo@test.com",
+        "password": "PasswordIncorrecta1!"
+    }
+    response_wrong = client.post("/auth/login", json=payload_wrong)
+    assert response_wrong.status_code == 403
+    assert response_wrong.json()["detail"] == "Account suspended"

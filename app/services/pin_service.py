@@ -43,6 +43,19 @@ def login_with_pin(db: Session, device_token: str, pin: str) -> dict:
             detail="Dispositivo no registrado.",
         )
 
+    user = get_user_by_id(db, record.user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuario no disponible.",
+        )
+
+    if user.is_blocked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account suspended",
+        )
+
     now = datetime.now(UTC)
     if record.locked_until and record.locked_until > now:
         raise HTTPException(
@@ -64,13 +77,6 @@ def login_with_pin(db: Session, device_token: str, pin: str) -> dict:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="PIN incorrecto.",
-        )
-
-    user = get_user_by_id(db, record.user_id)
-    if not user or user.is_blocked:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuario no disponible.",
         )
 
     record.failed_attempts = 0

@@ -44,6 +44,12 @@ def login_user(login_data: LoginRequest, db: Session):
             detail="Invalid Credentials"
         )
 
+    if user.is_blocked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account suspended"
+        )
+
     valid_password = password_hash.verify(
         login_data.password,
         user.hashed_password
@@ -53,12 +59,6 @@ def login_user(login_data: LoginRequest, db: Session):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid Credentials"
-        )
-
-    if user.is_blocked:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account suspended"
         )
 
     access_token = create_access_token(
@@ -86,8 +86,11 @@ def refresh_access_token(db: Session, raw_token: str) -> dict:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expirado.")
 
     user = get_user_by_id(db, record.user_id)
-    if not user or user.is_blocked:
+    if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token inválido.")
+
+    if user.is_blocked:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account suspended")
 
     record.revoked_at = datetime.now(UTC)
 

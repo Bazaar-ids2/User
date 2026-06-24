@@ -91,3 +91,21 @@ def test_login_cleans_expired_tokens(client):
         assert count == 1
     finally:
         db.close()
+
+
+def test_refresh_token_blocked_user(client):
+    from app.models.user import User
+    create_test_user(client)
+    tokens = login(client)
+
+    db = TestingSessionLocal()
+    try:
+        user = db.query(User).filter(User.email == USER_EMAIL).first()
+        user.is_blocked = True
+        db.commit()
+    finally:
+        db.close()
+
+    response = client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Account suspended"
