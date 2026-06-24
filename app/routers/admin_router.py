@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, UTC
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -56,7 +56,12 @@ def demote_user(user_id: int, db: Session = Depends(get_db)):
 
 
 @admin_router.patch("/users/{user_id}/block", response_model=UserResponse)
-def block_user(user_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def block_user(
+    user_id: int,
+    authorization: str = Header(None),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
     if admin.id == user_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot block yourself")
 
@@ -64,7 +69,7 @@ def block_user(user_id: int, admin: User = Depends(require_admin), db: Session =
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-    block_user_products(user_id)
+    block_user_products(user_id, authorization)
 
     user.is_blocked = True
     db.commit()
@@ -73,12 +78,16 @@ def block_user(user_id: int, admin: User = Depends(require_admin), db: Session =
 
 
 @admin_router.patch("/users/{user_id}/unblock", response_model=UserResponse)
-def unblock_user(user_id: int, db: Session = Depends(get_db)):
+def unblock_user(
+    user_id: int,
+    authorization: str = Header(None),
+    db: Session = Depends(get_db)
+):
     user = get_user_by_id(db, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-    unblock_user_products(user_id)
+    unblock_user_products(user_id, authorization)
 
     user.is_blocked = False
     db.commit()
