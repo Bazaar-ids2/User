@@ -85,7 +85,8 @@ def test_biometric_login_blocked_user(client, biometric_configured, biometric_us
         "/auth/biometric/login",
         json={"device_token": biometric_configured},
     )
-    assert response.status_code == 401
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Account suspended"
 
 
 def test_each_setup_generates_independent_token(client, biometric_user):

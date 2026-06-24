@@ -96,9 +96,14 @@ def login_or_register_google_user(db: Session, code: str) -> dict:
             db.commit()
             db.refresh(user)
         else:
-            
             user = User(name=name, email=email, google_id=google_id, hashed_password=None)
             save_user(db, user)
+
+    if user.is_blocked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account suspended",
+        )
 
     access_token = create_access_token(
         data={"sub": str(user.id), "email": user.email},

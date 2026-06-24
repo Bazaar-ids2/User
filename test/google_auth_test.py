@@ -142,3 +142,23 @@ def test_google_callback_missing_code(client):
     response = client.get("/auth/google/callback")
 
     assert response.status_code == 422
+
+
+def test_google_callback_blocked_user(client, db):
+    from app.models.user import User
+    client.post("/users", json={
+        "name": "Rodrigo Test",
+        "email": "rodrigo@test.com",
+        "password": "PasswordDeTest1!"
+    })
+    user = db.query(User).filter(User.email == "rodrigo@test.com").first()
+    user.is_blocked = True
+    db.commit()
+
+    mock_client = _mock_httpx_client()
+
+    with patch("httpx.Client", return_value=mock_client):
+        response = client.get("/auth/google/callback?code=valid-code", follow_redirects=False)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Account suspended"

@@ -137,3 +137,26 @@ def test_each_setup_generates_independent_token(client, pin_user):
     assert client.post("/auth/pin/login", json={"device_token": token1, "pin": "111111"}).status_code == 200
     assert client.post("/auth/pin/login", json={"device_token": token2, "pin": "222222"}).status_code == 200
     assert client.post("/auth/pin/login", json={"device_token": token1, "pin": "222222"}).status_code == 401
+
+
+def test_pin_login_blocked_user(client, pin_configured, pin_user, db):
+    from app.models.user import User
+    user = db.query(User).filter(User.id == pin_user).first()
+    user.is_blocked = True
+    db.commit()
+
+    # Test with correct PIN
+    response_correct = client.post(
+        "/auth/pin/login",
+        json={"device_token": pin_configured, "pin": VALID_PIN},
+    )
+    assert response_correct.status_code == 403
+    assert response_correct.json()["detail"] == "Account suspended"
+
+    # Test with wrong PIN
+    response_wrong = client.post(
+        "/auth/pin/login",
+        json={"device_token": pin_configured, "pin": "999999"},
+    )
+    assert response_wrong.status_code == 403
+    assert response_wrong.json()["detail"] == "Account suspended"
