@@ -9,20 +9,23 @@ _MAX_RETRIES = 4
 _BASE_DELAY = 1.0
 
 
-def block_user_products(user_id: int):
-    _patch_products(f"{PRODUCTS_API_URL}/products/blockSeller/{user_id}")
+def block_user_products(user_id: int, authorization: str = None):
+    _patch_products(f"{PRODUCTS_API_URL}/products/blockSeller/{user_id}", authorization)
 
 
-def unblock_user_products(user_id: int):
-    _patch_products(f"{PRODUCTS_API_URL}/products/unblockSeller/{user_id}")
+def unblock_user_products(user_id: int, authorization: str = None):
+    _patch_products(f"{PRODUCTS_API_URL}/products/unblockSeller/{user_id}", authorization)
 
 
-def _patch_products(url: str):
+def _patch_products(url: str, authorization: str = None):
     last_exc: Exception | None = None
+    headers = {"X-User-Admin": "true"}
+    if authorization:
+        headers["Authorization"] = authorization
 
     for attempt in range(_MAX_RETRIES):
         try:
-            response = httpx.patch(url, headers={"X-User-Admin": "true"})
+            response = httpx.patch(url, headers=headers)
             response.raise_for_status()
             return
         except httpx.HTTPStatusError as e:
