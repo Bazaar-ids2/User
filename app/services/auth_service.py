@@ -62,7 +62,7 @@ def login_user(login_data: LoginRequest, db: Session):
         )
 
     access_token = create_access_token(
-        data={"sub": str(user.id), "email": user.email},
+        data={"sub": str(user.id), "email": user.email, "is_admin": user.is_admin},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     refresh_token = _generate_refresh_token(db, user.id)
